@@ -1,4 +1,5 @@
 import java.io.FileInputStream
+import java.net.URI
 import java.util.Properties
 
 plugins {
@@ -11,7 +12,19 @@ plugins {
 // Si el archivo no existe, el proyecto compila igual y el release sale sin firmar (app-release-unsigned.apk).
 val keystoreProps = Properties()
 val keystoreFile = rootProject.file("keystore.properties")
-if (keystoreFile.exists()) keystoreProps.load(FileInputStream(keystoreFile))
+if (keystoreFile.exists()) FileInputStream(keystoreFile).use(keystoreProps::load)
+
+val backendUrl = providers.gradleProperty("kaijuBackendUrl")
+    .orElse("http://127.0.0.1:3000/api/v1/kaiju/").get()
+val backendUri = URI(backendUrl)
+val entregaEA3 = providers.gradleProperty("kaijuEntrega").map { it.toBooleanStrict() }.orElse(false)
+require(
+    backendUri.host != null && backendUri.rawUserInfo == null &&
+        backendUri.rawQuery == null && backendUri.rawFragment == null &&
+        backendUri.rawPath == "/api/v1/kaiju/" &&
+        (backendUri.scheme == "https" ||
+            (backendUri.scheme == "http" && backendUri.host == "127.0.0.1"))
+) { "kaijuBackendUrl debe usar HTTPS o el loopback del dispositivo y terminar en /api/v1/kaiju/." }
 
 android {
     namespace = "cl.academico.kaiju"
@@ -20,9 +33,11 @@ android {
         applicationId = "cl.academico.kaiju"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "KAIJU_BACKEND_URL", "\"$backendUrl\"")
+        manifestPlaceholders["kaijuLabel"] = "Kaiju"
     }
     signingConfigs {
         create("release") {
@@ -35,11 +50,26 @@ android {
         }
     }
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["kaijuLabel"] = "Kaiju (debug)"
+        }
         release {
+            if (entregaEA3.get()) {
+                applicationIdSuffix = ".ea3"
+                manifestPlaceholders["kaijuLabel"] = "Kaiju EA3"
+            }
             signingConfig = signingConfigs.getByName("release")
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    sourceSets {
+        getByName("test").kotlin.directories.add("src/testFixtures/java")
+        getByName("androidTest").kotlin.directories.add("src/testFixtures/java")
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -75,5 +105,9 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
     androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    androidTestImplementation(bom)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
