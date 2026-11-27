@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
@@ -23,13 +24,17 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.*
 import cl.academico.kaiju.feriados.ui.PantallaFeriadosConectada
+import cl.academico.kaiju.model.Rol
 import cl.academico.kaiju.model.TipoMovimiento
-import cl.academico.kaiju.repository.DatosDePrueba
 import cl.academico.kaiju.ui.components.etiqueta
 import cl.academico.kaiju.ui.recursos.NotificacionesStock
 import cl.academico.kaiju.ui.screen.*
 import cl.academico.kaiju.ui.theme.ColoresKaiju
 import cl.academico.kaiju.ui.theme.KaijuTheme
+import cl.academico.kaiju.usuarios.data.UsuariosModulo
+import cl.academico.kaiju.usuarios.data.UsuariosRepository
+import cl.academico.kaiju.usuarios.ui.PantallaUsuarios
+import cl.academico.kaiju.usuarios.viewmodel.UsuariosViewModel
 import cl.academico.kaiju.viewmodel.InventarioViewModel
 import cl.academico.kaiju.viewmodel.InventarioViewModelFactory
 import cl.academico.kaiju.viewmodel.SesionViewModel
@@ -42,13 +47,15 @@ import cl.academico.kaiju.viewmodel.SesionViewModel
 @Composable
 fun AppNavHost(
     inventario: InventarioViewModel = viewModel(factory = InventarioViewModelFactory(LocalContext.current)),
-    sesion: SesionViewModel = viewModel { SesionViewModel(DatosDePrueba.usuarios) },
+    usuariosRepo: UsuariosRepository = UsuariosModulo.repositorio,
+    sesion: SesionViewModel = viewModel { SesionViewModel(usuariosRepo) },
 ) {
     val contexto = LocalContext.current
 
     val estadoSesion by sesion.estado.collectAsStateWithLifecycle()
     val productos by inventario.productos.collectAsStateWithLifecycle()
     val catalogo by inventario.catalogo.collectAsStateWithLifecycle()
+    val categorias by inventario.categorias.collectAsStateWithLifecycle()
     val filtro by inventario.filtro.collectAsStateWithLifecycle()
     val alertas by inventario.alertas.collectAsStateWithLifecycle()
     val formulario by inventario.formulario.collectAsStateWithLifecycle()
@@ -56,17 +63,27 @@ fun AppNavHost(
     val confirmacion by inventario.confirmacion.collectAsStateWithLifecycle()
     val avisoStockBajo by inventario.avisoStockBajo.collectAsStateWithLifecycle()
 
-    val usuario = estadoSesion.activo
-    val rol = usuario?.rol
+    // NavHost conserva las funciones de sus destinos. Leyendo la sesión como estado,
+    // esos destinos reciben el perfil que inicia sesión o cambia de cuenta.
+    val usuarioActivo by remember { derivedStateOf { estadoSesion.sesion?.cuenta?.usuario } }
+    val rol by remember { derivedStateOf { usuarioActivo?.rol } }
+    val usuario = usuarioActivo
     val nav = rememberNavController()
     val ruta = nav.currentBackStackEntryAsState().value?.destination?.route
     val snackbar = remember { SnackbarHostState() }
 
-    // Si Android cerró el proceso, la navegación se restaura pero la sesión no: se vuelve a elegir usuario (RF-01).
+    // La navegación puede restaurarse después de cerrar el proceso pero la sesión vive en memoria.
     LaunchedEffect(usuario, ruta) {
         if (usuario == null && ruta != null && ruta != Rutas.Login.ruta) irALogin(nav)
+        if (usuario != null && ruta == Rutas.Login.ruta) {
+            nav.navigate(Rutas.Catalogo.ruta) { popUpTo(Rutas.Login.ruta) { inclusive = true } }
+        }
     }
-    LaunchedEffect(confirmacion) {
+    LaunchedEffect(confirmacion, usuario) {
+        if (usuario == null) {
+            inventario.confirmacionMostrada()
+            return@LaunchedEffect
+        }
         confirmacion?.let {
             val codigo = it.codigoParaEntrada
             // Un producto nuevo nace con 0 unidades: se ofrece ir directo a registrar su entrada.
@@ -99,10 +116,15 @@ fun AppNavHost(
                         }
                     },
                     actions = {
+                        if (rol == Rol.ADMINISTRADOR && ruta != Rutas.Usuarios.ruta) {
+                            IconButton(onClick = { nav.navigate(Rutas.Usuarios.ruta) { launchSingleTop = true } }) {
+                                Icon(Icons.Default.Person, contentDescription = "Gestionar usuarios")
+                            }
+                        }
                         IconButton(onClick = {
                             sesion.cerrarSesion()
                             inventario.nuevoMovimiento()
-                        }) { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Cambiar usuario") }
+                        }) { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Cerrar sesión") }
                     },
                 )
             },
@@ -119,14 +141,12 @@ fun AppNavHost(
                 popExitTransition = { fadeOut(tween(200)) },
             ) {
                 composable(Rutas.Login.ruta) {
-                    PantallaLogin(sesion.usuarios, estadoSesion, sesion::seleccionar) {
-                        if (sesion.ingresar()) nav.navigate(Rutas.Catalogo.ruta) { popUpTo(Rutas.Login.ruta) { inclusive = true } }
-                    }
+                    PantallaLogin(estadoSesion, sesion::ingresar)
                 }
                 composable(Rutas.Catalogo.ruta) {
                     PantallaCatalogo(
                         productos = catalogo, total = productos.size, enAlerta = alertas.size, filtro = filtro,
-                        categorias = inventario.categorias,
+                        categorias = categorias,
                         alerta = inventario::estaEnAlerta, puedeCrear = inventario.puedeGestionarProductos(rol),
                         buscar = inventario::actualizarBusqueda, filtrar = inventario::filtrarPorCategoria,
                         abrir = { nav.navigate(Rutas.Detalle.crear(it)) },
@@ -157,7 +177,7 @@ fun AppNavHost(
                 }
                 composable(Rutas.Formulario.ruta) {
                     if (inventario.puedeGestionarProductos(rol)) PantallaFormularioProducto(
-                        formulario, inventario.categorias,
+                        formulario, categorias,
                         EventosFormularioProducto(
                             codigo = inventario::actualizarCodigo, nombre = inventario::actualizarNombre,
                             categoria = inventario::seleccionarCategoria, precio = inventario::actualizarPrecio,
@@ -176,8 +196,8 @@ fun AppNavHost(
                             producto = inventario::seleccionarProductoMovimiento, tipo = inventario::seleccionarTipoMovimiento,
                             cantidad = inventario::actualizarCantidad, motivo = inventario::actualizarMotivo,
                             codigoLeido = inventario::codigoLeido, lectorNoDisponible = inventario::lectorNoDisponible,
-                            registrar = { inventario.registrarMovimiento(usuario) },
-                            confirmarAjuste = { inventario.confirmarAjuste(usuario) },
+                            registrar = { inventario.registrarMovimiento(usuarioActivo) },
+                            confirmarAjuste = { inventario.confirmarAjuste(usuarioActivo) },
                             cancelarAjuste = inventario::cancelarAjuste,
                         ),
                     )
@@ -189,6 +209,15 @@ fun AppNavHost(
                 composable(Rutas.Feriados.ruta) {
                     if (inventario.puedeVerAlertas(rol)) PantallaFeriadosConectada(productosEnAlerta = alertas.size)
                     else Text("Este perfil no tiene acceso al calendario de reposición.", Modifier.padding(20.dp))
+                }
+                composable(Rutas.Usuarios.ruta) {
+                    val sesionActual = estadoSesion.sesion
+                    if (sesionActual != null && rol == Rol.ADMINISTRADOR) {
+                        val gestion: UsuariosViewModel = viewModel {
+                            UsuariosViewModel(usuariosRepo, sesionActual, sesion::invalidar)
+                        }
+                        PantallaUsuarios(sesionActual.cuenta.id, gestion) { nav.popBackStack() }
+                    }
                 }
             }
         }
