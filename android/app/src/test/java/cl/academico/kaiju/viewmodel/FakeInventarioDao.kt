@@ -11,10 +11,10 @@ import kotlinx.coroutines.flow.update
 /**
  * DAO de prueba: guarda productos y movimientos en memoria en vez de SQLite, igual que
  * FakeEventoDao en el ejemplo de la Agenda. Cumple el contrato de [InventarioDao], así que
- * el repositorio real y las operaciones compuestas del DAO (registrar, carga inicial) se
+ * el repositorio real y el registro compuesto del DAO se
  * prueban sin emulador.
  */
-class FakeInventarioDao(productosPrevios: List<Producto> = emptyList()) : InventarioDao() {
+class FakeInventarioDao(productosPrevios: List<Producto> = cl.academico.kaiju.repository.DatosDePrueba.productos) : InventarioDao() {
     private data class Datos(val productos: List<Producto>, val movimientos: List<Movimiento>)
 
     private val datos = MutableStateFlow(Datos(productosPrevios, emptyList()))
@@ -24,8 +24,6 @@ class FakeInventarioDao(productosPrevios: List<Producto> = emptyList()) : Invent
 
     override fun productos(): Flow<List<Producto>> = datos.map { it.productos.sortedBy(Producto::codigo) }
     override fun movimientos(): Flow<List<Movimiento>> = datos.map { it.movimientos }
-    override suspend fun contarProductos(): Int = datos.value.productos.size
-
     override suspend fun insertarProductos(productos: List<Producto>) =
         datos.update { it.copy(productos = it.productos + productos) }
 
