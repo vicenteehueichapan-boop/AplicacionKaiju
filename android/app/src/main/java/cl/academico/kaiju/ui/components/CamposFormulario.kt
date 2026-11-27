@@ -12,6 +12,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 
 /**
@@ -28,6 +30,7 @@ fun CampoFormulario(
     numerico: Boolean = false,
     habilitado: Boolean = true,
     ayuda: String? = null,
+    tipoTeclado: KeyboardType = if (numerico) KeyboardType.Number else KeyboardType.Text,
 ) {
     OutlinedTextField(
         value = valor,
@@ -39,7 +42,8 @@ fun CampoFormulario(
         supportingText = { (error ?: ayuda)?.let { Text(it) } },
         enabled = habilitado,
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = if (numerico) KeyboardType.Number else KeyboardType.Text),
+        keyboardOptions = KeyboardOptions(keyboardType = tipoTeclado),
+        visualTransformation = if (tipoTeclado == KeyboardType.Password) PasswordVisualTransformation() else VisualTransformation.None,
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -54,6 +58,7 @@ fun <T> SelectorFormulario(
     opciones: List<T>,
     texto: (T) -> String,
     error: String?,
+    habilitado: Boolean = true,
     onElegir: (T) -> Unit,
 ) {
     var abierto by remember { mutableStateOf(false) }
@@ -61,6 +66,7 @@ fun <T> SelectorFormulario(
         Box {
             OutlinedButton(
                 onClick = { abierto = true },
+                enabled = habilitado,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = MaterialTheme.shapes.medium,
                 border = BorderStroke(1.dp, if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline),

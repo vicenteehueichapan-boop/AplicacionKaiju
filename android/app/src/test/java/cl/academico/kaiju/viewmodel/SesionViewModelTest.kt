@@ -1,28 +1,53 @@
 package cl.academico.kaiju.viewmodel
 
-import cl.academico.kaiju.repository.DatosDePrueba
+import cl.academico.kaiju.model.Rol
+import cl.academico.kaiju.usuarios.ApiUsuariosFalsa
+import cl.academico.kaiju.usuarios.data.UsuariosRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
-/** RF-01: selección validada de usuario de prueba. */
+/** RF-01: la sesión y el perfil dependen de la respuesta del backend. */
 class SesionViewModelTest {
-    private val vm = SesionViewModel(DatosDePrueba.usuarios)
+    @get:Rule val dispatcher = ReglaDispatcherPrincipal()
+    private val api = ApiUsuariosFalsa()
+    private val vm = SesionViewModel(UsuariosRepository(api))
 
-    @Test fun ingresarSinSeleccionMuestraErrorSinActivarUsuario() {
-        assertFalse(vm.ingresar()); assertNull(vm.estado.value.activo); assertNotNull(vm.estado.value.error)
+    @Test fun rechazaCamposVaciosSinConsultar() {
+        vm.ingresar(" ", "")
+        assertEquals(0, api.intentos)
+        assertNull(vm.estado.value.sesion)
+        assertNotNull(vm.estado.value.error)
     }
-    @Test fun elegirUsuarioActivaSuPerfil() {
-        val usuario = vm.usuarios.first()
-        vm.seleccionar(usuario.id)
-        assertTrue(vm.ingresar()); assertEquals(usuario, vm.estado.value.activo)
+
+    @Test fun usaElPerfilDevueltoPorElBackend() {
+        vm.ingresar("  admin@prueba.cl  ", "ClavePrueba")
+        assertEquals(Rol.ADMINISTRADOR, vm.estado.value.sesion?.cuenta?.rol)
     }
-    @Test fun seleccionInexistenteNoPermiteEntrar() {
-        vm.seleccionar("inexistente")
-        assertFalse(vm.ingresar()); assertNull(vm.estado.value.activo)
+
+    @Test fun unaCuentaInexistenteNoPuedeEntrar() {
+        vm.ingresar("inexistente@prueba.cl", "ClavePrueba")
+        assertNull(vm.estado.value.sesion)
+        assertEquals("Correo o contraseña incorrectos.", vm.estado.value.error)
     }
-    @Test fun cerrarSesionQuitaElPerfilActivo() {
-        vm.seleccionar(vm.usuarios.last().id); vm.ingresar()
+
+    @Test fun salirCierraLaSesionLocalYEnviaElTokenAlBackend() {
+        vm.ingresar("admin@prueba.cl", "ClavePrueba")
         vm.cerrarSesion()
-        assertNull(vm.estado.value.activo); assertNull(vm.estado.value.seleccionado)
+        assertNull(vm.estado.value.sesion)
+        assertEquals("Bearer token-a", api.ultimoCierre)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun laSesionVenceSegunLaVigenciaRecibida() = runTest {
+        vm.ingresar("admin@prueba.cl", "ClavePrueba")
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertNull(vm.estado.value.sesion)
+        assertNotNull(vm.estado.value.error)
     }
 }

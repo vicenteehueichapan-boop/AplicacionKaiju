@@ -4,7 +4,7 @@
     <!-- Avisos de stock bajo (RF-09). Desde Android 13 se piden con diálogo en la pantalla de alertas. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Guía 12: consulta de feriados a la API Nager.Date. -->
+    <!-- Backend de usuarios y consulta de feriados a la API Nager.Date. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- El lector de códigos usa la cámara mediante Google Play services, sin permiso CAMERA.
@@ -12,11 +12,12 @@
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <application
-        android:label="Kaiju"
+        android:label="${kaijuLabel}"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/Theme.Kaiju"
         android:allowBackup="false"
+        android:networkSecurityConfig="@xml/seguridad_red"
         android:dataExtractionRules="@xml/reglas_extraccion_datos"
         android:fullBackupContent="@xml/reglas_respaldo"
         android:supportsRtl="true"
@@ -25,7 +26,10 @@
         <!-- Descarga el módulo del lector al instalar, para que esté listo la primera vez. -->
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
 
-        <activity android:name=".MainActivity" android:exported="true">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

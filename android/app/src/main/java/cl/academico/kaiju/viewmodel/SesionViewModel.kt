@@ -1,36 +1,68 @@
 package cl.academico.kaiju.viewmodel
 
 import androidx.lifecycle.ViewModel
-import cl.academico.kaiju.model.Usuario
+import androidx.lifecycle.viewModelScope
+import cl.academico.kaiju.usuarios.data.ErrorUsuarios
+import cl.academico.kaiju.usuarios.data.SesionKaiju
+import cl.academico.kaiju.usuarios.data.UsuariosRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
-data class SesionEstado(val seleccionado: Usuario? = null, val activo: Usuario? = null, val error: String? = null)
+data class SesionEstado(
+    val sesion: SesionKaiju? = null,
+    val cargando: Boolean = false,
+    val error: String? = null,
+)
 
-/** Usuario de prueba activo y su perfil (RF-01). No es autenticación real: no hay contraseñas. */
-class SesionViewModel(val usuarios: List<Usuario>) : ViewModel() {
+class SesionViewModel(private val repositorio: UsuariosRepository) : ViewModel() {
     private val _estado = MutableStateFlow(SesionEstado())
-    val estado: StateFlow<SesionEstado> = _estado.asStateFlow()
+    val estado = _estado.asStateFlow()
+    private var expiracion: Job? = null
 
-    fun seleccionar(id: String) = _estado.update {
-        it.copy(seleccionado = usuarios.find { usuario -> usuario.id == id }, error = null)
-    }
-
-    /** Guía 10 sección 5: el login exige elegir un usuario. */
-    fun ingresar(): Boolean {
-        val elegido = _estado.value.seleccionado
-        if (elegido == null) {
-            _estado.update { it.copy(error = "Elige un usuario de prueba.") }
-            return false
+    fun ingresar(correo: String, contrasena: String) {
+        if (_estado.value.cargando || _estado.value.sesion != null) return
+        if (correo.isBlank() || contrasena.isEmpty()) {
+            _estado.update { it.copy(error = "Ingresa tu correo y contraseña.") }
+            return
         }
-        _estado.update { it.copy(activo = elegido, error = null) }
-        return true
+        _estado.value = SesionEstado(cargando = true)
+        viewModelScope.launch {
+            try {
+                val sesion = repositorio.ingresar(correo, contrasena)
+                _estado.value = SesionEstado(sesion = sesion)
+                expiracion = viewModelScope.launch {
+                    delay(sesion.vigenciaSegundos * 1_000)
+                    invalidar(sesion.token)
+                }
+            } catch (error: ErrorUsuarios) {
+                _estado.value = SesionEstado(error = error.message)
+            }
+        }
     }
 
-    /** Vuelve a la selección de usuario para usar otro perfil de prueba. */
     fun cerrarSesion() {
-        _estado.value = SesionEstado()
+        val sesion = _estado.value.sesion ?: return
+        expiracion?.cancel()
+        _estado.value = SesionEstado(cargando = true)
+        viewModelScope.launch {
+            try {
+                repositorio.salir(sesion.token)
+                _estado.value = SesionEstado()
+            } catch (error: ErrorUsuarios) {
+                _estado.value = SesionEstado(
+                    error = if (error.sesionInvalida) null else "Sesión cerrada en este dispositivo. ${error.message}"
+                )
+            }
+        }
+    }
+
+    fun invalidar(token: String) {
+        if (_estado.value.sesion?.token != token) return
+        expiracion?.cancel()
+        _estado.value = SesionEstado(error = "Tu sesión ya no está vigente. Vuelve a ingresar.")
     }
 }
