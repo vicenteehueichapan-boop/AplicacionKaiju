@@ -17,10 +17,16 @@ import org.junit.Test
 class PersistenciaViewModelTest {
     @get:Rule val dispatcher = ReglaDispatcherPrincipal()
 
-    @Test fun productosYaGuardadosNoSeReemplazanPorLosDePrueba() {
+    @Test fun unaInstalacionNuevaEmpiezaConCatalogoVacio() {
+        val vm = InventarioViewModel(InventarioRepository(FakeInventarioDao(emptyList())))
+        assertTrue(vm.catalogo.value.isEmpty())
+    }
+
+    @Test fun productosYaGuardadosConservanSuCategoria() {
         val previo = Producto("PREV-1", "Producto guardado antes", "", DatosDePrueba.categorias.first(), "", 100, 3, 1, null)
         val vm = InventarioViewModel(InventarioRepository(FakeInventarioDao(listOf(previo))))
         assertEquals(listOf("PREV-1"), vm.catalogo.value.map { it.codigo })
+        assertTrue(previo.categoria in vm.categorias.value)
     }
 
     @Test fun movimientoRegistradoSigueAlReabrir() = runTest {

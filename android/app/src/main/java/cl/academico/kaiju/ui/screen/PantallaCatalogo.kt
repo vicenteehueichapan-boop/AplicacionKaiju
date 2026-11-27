@@ -78,7 +78,10 @@ fun PantallaCatalogo(
                 Text("${productos.size} de $total productos", style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (productos.isEmpty()) item { EstadoVacio(Icons.Default.Search, "No hay productos que coincidan con la búsqueda.") }
+            if (productos.isEmpty()) item {
+                EstadoVacio(Icons.Default.Search, if (total == 0) "El catálogo todavía no tiene productos."
+                    else "No hay productos que coincidan con la búsqueda.")
+            }
             items(productos, key = { it.codigo }) { producto ->
                 TarjetaProducto(producto, alerta(producto)) { abrir(producto.codigo) }
             }

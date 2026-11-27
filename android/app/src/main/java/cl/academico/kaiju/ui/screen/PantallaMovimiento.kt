@@ -63,7 +63,7 @@ fun PantallaMovimiento(
     val descripcion: (Producto) -> String = { "${it.codigo} · ${it.nombre}" }
     val esAjuste = estado.tipo == TipoMovimiento.AJUSTE
     val foco = LocalFocusManager.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         EncabezadoPantalla("Registrar movimiento", "Cada movimiento queda en el historial con fecha y usuario.")
 

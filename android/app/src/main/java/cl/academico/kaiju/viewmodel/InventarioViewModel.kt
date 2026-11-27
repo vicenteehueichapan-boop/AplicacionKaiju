@@ -33,10 +33,12 @@ class InventarioViewModel(
     private val nuevoId: () -> String = { UUID.randomUUID().toString() },
 ) : ViewModel() {
 
-    val categorias: List<String> = repository.categorias
-
     val productos: StateFlow<List<Producto>> =
         repository.productos.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    private val categoriasBase = listOf("Papelería", "Embalaje", "Herramientas")
+    val categorias: StateFlow<List<String>> = productos
+        .map { lista -> (categoriasBase + lista.map(Producto::categoria)).distinct() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, categoriasBase)
     private val movimientos: StateFlow<List<Movimiento>> =
         repository.movimientos.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -157,7 +159,7 @@ class InventarioViewModel(
                 else -> null
             },
             nombre = if (estado.nombre.trim().length < 3) "Escribe al menos 3 caracteres." else null,
-            categoria = if (estado.categoria !in categorias) "Elige una categoría." else null,
+            categoria = if (estado.categoria !in categorias.value) "Elige una categoría." else null,
             precio = if (precio == null || precio <= 0) "Ingresa un entero mayor que cero." else null,
             stockMinimo = if (minimo == null || minimo < 0) "Ingresa un entero mayor o igual a cero." else null,
         )

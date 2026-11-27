@@ -4,7 +4,6 @@ import cl.academico.kaiju.database.InventarioDao
 import cl.academico.kaiju.model.Movimiento
 import cl.academico.kaiju.model.Producto
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.onStart
 
 /**
  * El único punto que conoce al DAO (Guía 10 sección 3). No valida: el ViewModel revisa las reglas RN
@@ -12,12 +11,10 @@ import kotlinx.coroutines.flow.onStart
  */
 class InventarioRepository(private val dao: InventarioDao) {
 
-    // La primera vez que se lee el catálogo se cargan los datos de prueba; después nunca se pisan.
-    val productos: Flow<List<Producto>> = dao.productos().onStart { dao.cargarSiEstaVacio(DatosDePrueba.productos) }
+    val productos: Flow<List<Producto>> = dao.productos()
 
     /** Movimientos en el orden en que se registraron. */
     val movimientos: Flow<List<Movimiento>> = dao.movimientos()
-    val categorias: List<String> = DatosDePrueba.categorias
 
     suspend fun agregarProducto(producto: Producto) = dao.insertarProductos(listOf(producto))
 

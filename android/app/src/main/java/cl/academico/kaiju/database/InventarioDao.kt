@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 /**
  * El DAO: las operaciones que Room sabe hacer sobre las tablas `productos` y `movimientos`.
  * Es una clase abstracta (no una interface, como en el ejemplo de la Agenda) porque necesita
- * dos operaciones compuestas con `@Transaction`. No hay `@Delete`: RN-05 prohíbe borrar movimientos.
+ * una operación compuesta con `@Transaction`. RN-05 impide borrar movimientos.
  */
 @Dao
 abstract class InventarioDao {
@@ -22,9 +22,6 @@ abstract class InventarioDao {
     // rowid conserva el orden de registro, incluso si dos movimientos tienen la misma fecha.
     @Query("SELECT * FROM movimientos ORDER BY rowid")
     abstract fun movimientos(): Flow<List<Movimiento>>
-
-    @Query("SELECT COUNT(*) FROM productos")
-    protected abstract suspend fun contarProductos(): Int
 
     @Insert
     abstract suspend fun insertarProductos(productos: List<Producto>)
@@ -52,9 +49,4 @@ abstract class InventarioDao {
         return true
     }
 
-    /** Carga los datos de prueba solo la primera vez, sin pisar cambios guardados. */
-    @Transaction
-    open suspend fun cargarSiEstaVacio(productos: List<Producto>) {
-        if (contarProductos() == 0) insertarProductos(productos)
-    }
 }

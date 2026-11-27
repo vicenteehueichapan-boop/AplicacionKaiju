@@ -18,6 +18,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import cl.academico.kaiju.model.FormularioProductoEstado
 import cl.academico.kaiju.ui.components.CampoFormulario
@@ -43,7 +44,8 @@ class EventosFormularioProducto(
 @Composable
 fun PantallaFormularioProducto(estado: FormularioProductoEstado, categorias: List<String>, eventos: EventosFormularioProducto) {
     val errores = estado.errores
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+    val foco = LocalFocusManager.current
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
         TextButton(onClick = eventos.volver) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
@@ -67,7 +69,7 @@ fun PantallaFormularioProducto(estado: FormularioProductoEstado, categorias: Lis
             ayuda = if (estado.esEdicion) "El código identifica el historial del producto y no se edita." else null)
         CampoFormulario(estado.nombre, "Nombre", Icons.Default.Edit, errores.nombre, eventos.nombre)
         SelectorFormulario("Elegir categoría", Icons.AutoMirrored.Filled.List, estado.categoria.ifBlank { null },
-            categorias, { it }, errores.categoria, eventos.categoria)
+            categorias, { it }, errores.categoria, onElegir = eventos.categoria)
         Seccion("Precio y stock")
         CampoFormulario(estado.precio, "Precio en pesos chilenos", Icons.Default.ShoppingCart, errores.precio,
             eventos.precio, numerico = true)
@@ -79,7 +81,8 @@ fun PantallaFormularioProducto(estado: FormularioProductoEstado, categorias: Lis
         CampoFormulario(estado.detalle, "Detalle (opcional)", Icons.Default.Add, null, eventos.detalle,
             ayuda = "Por ejemplo talla y color, lote o fecha de vencimiento.")
         estado.mensaje?.let { MensajeError(it, Modifier.padding(vertical = 8.dp)) }
-        Button(onClick = eventos.guardar, modifier = Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.medium) {
+        Button(onClick = { foco.clearFocus(); eventos.guardar() },
+            modifier = Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.medium) {
             Text(if (estado.esEdicion) "Guardar cambios" else "Crear producto", style = MaterialTheme.typography.titleMedium)
         }
     }

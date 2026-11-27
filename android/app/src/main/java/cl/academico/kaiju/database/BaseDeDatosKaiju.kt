@@ -9,7 +9,7 @@ import cl.academico.kaiju.model.Producto
 
 /**
  * La base de datos local (RD-03): une las tablas de [Producto] y [Movimiento] con su DAO.
- * Los usuarios de prueba no se guardan aquí: vienen de DatosDePrueba.
+ * La cuenta vive en el backend. Cada movimiento conserva los datos de quien lo registró.
  */
 // Investigación Guía Room sección 10 (migraciones): exportSchema guarda cada versión del esquema en
 // app/schemas. Si más adelante una tabla cambia, Room exige una Migration para no perder los
