@@ -10,7 +10,7 @@ Kaiju controla hoy su inventario con registros manuales y planillas, lo que gene
 - **Trazabilidad:** cada movimiento queda registrado con fecha, tipo, cantidad, usuario y motivo, y no se edita ni se borra.
 - **Alertas de reposición:** un producto entra en alerta cuando su disponible llega a su stock mínimo; la app lo marca, lo lista en Alertas y avisa al teléfono.
 
-Cada perfil ve solo lo que le corresponde (administrador, personal de venta y encargado de inventario). Está construida con Kotlin, Jetpack Compose y Material 3, arquitectura MVVM y persistencia local con Room. Todos los datos son ficticios.
+Cada perfil ve las opciones de su trabajo. La app usa Kotlin, Jetpack Compose, Material 3 y MVVM. Las cuentas se guardan en PostgreSQL y el inventario en Room. Para la demostración se utilizan cuentas ficticias.
 
 ## Integrantes participantes
 
@@ -28,7 +28,7 @@ Aporte de cada integrante:
 
 | Requerimiento | Funcionalidad | Pantalla |
 |---|---|---|
-| RF-01 | Ingresar con un usuario de prueba; la app muestra solo lo que corresponde a su perfil | Login |
+| RF-01 | Iniciar sesión con una cuenta del backend y abrir las opciones de su perfil | Login |
 | RF-02 | Catálogo con nombre, categoría, precio y cantidad disponible | Catálogo |
 | RF-03 | Búsqueda por nombre o código y filtro por categoría | Catálogo |
 | RF-04 | Detalle del producto con su historial, del más reciente al más antiguo | Detalle |
@@ -39,6 +39,7 @@ Aporte de cada integrante:
 | RF-09 | Marca de stock bajo, pantalla de alertas y notificación al teléfono | Catálogo, Movimiento, Alertas |
 | RF-10 | Los datos se conservan al cerrar y volver a abrir la app (Room) | Toda la app |
 | RF-11 | Consultar los feriados de Chile por año, ver el próximo y cuántos productos en alerta hay antes de esa fecha (API REST, Guía 12) | Feriados |
+| CRUD de usuarios | Listar, crear, editar y eliminar cuentas de Kaiju con persistencia en PostgreSQL | Gestión de usuarios |
 
 **Reglas de negocio:** se validan en `InventarioViewModel` antes de guardar: una salida nunca deja el stock bajo cero (RN-01); el precio es mayor que cero y el mínimo mayor o igual a cero (RN-02); el código es obligatorio y único (RN-03); todo ajuste exige motivo (RN-04); y un producto está en alerta cuando su disponible es igual o menor a su mínimo (RN-06). RN-05 se cumple en la base de datos: cada movimiento guarda fecha, tipo, cantidad y usuario, no existen operaciones para editarlo ni borrarlo, y el stock y su movimiento se guardan juntos en una sola transacción.
 
@@ -46,7 +47,7 @@ Aporte de cada integrante:
 
 | Perfil | Puede |
 |---|---|
-| Administrador | Crear y editar productos, registrar entradas y ajustes, ver alertas |
+| Administrador | Gestionar usuarios, crear y editar productos, registrar entradas y ajustes, ver alertas |
 | Personal de venta | Consultar y registrar salidas por venta |
 | Encargado de inventario | Registrar entradas, salidas por venta o consumo y ajustes, ver alertas |
 
@@ -54,23 +55,44 @@ Aporte de cada integrante:
 
 ## Pasos para ejecutar
 
-**Requisitos:** Android Studio 2026.1 o superior (incluye el JDK) e internet la primera vez, para que Gradle descargue las dependencias.
+**Requisitos:** Android Studio 2026.1 o superior, Android SDK 36, un emulador o teléfono Android 8.0 o superior y el backend en ejecución. La primera sincronización de Gradle necesita internet.
 
 1. Clonar el repositorio:
    ```bash
    git clone https://github.com/vicenteehueichapan-boop/AplicacionKaiju.git
    ```
-2. En Android Studio: **File → Open** y elegir la carpeta **`android/`**.
-3. Esperar a que termine la sincronización de Gradle.
-4. Crear o elegir un emulador en **Device Manager** (Android 8.0 o superior; se probó en Android 16, API 36).
-5. Presionar **Run ▶** sobre el módulo `app`.
-6. Ingresar con uno de los usuarios de prueba: **Administrador de prueba**, **Vendedor de prueba** o **Inventario de prueba**.
+2. Abre el código del backend de la entrega y sigue la sección **Aplicación móvil Kaiju** de su README. Ejecuta las migraciones, crea la cuenta de administrador de demostración y arranca el servicio en el puerto 3000. [Rama EA3 del Equipo 5 en BackendStackll](https://github.com/vicenteehueichapan-boop/BackendStackll/tree/ea3/equipo-5)
+3. En **File → Open**, abre `android/` y espera la sincronización de Gradle. Inicia el emulador desde **Device Manager** o conecta el teléfono por USB con depuración habilitada.
+4. Ejecuta `adb reverse tcp:3000 tcp:3000` en el computador del backend. El APK de entrega se conecta a `http://127.0.0.1:3000/api/v1/kaiju/` en el dispositivo, a través de ADB. Si hay varios equipos conectados, indica el dispositivo con `adb -s <serie> reverse tcp:3000 tcp:3000`.
+5. Presiona **Run ▶** para ejecutar la app de desarrollo, o instala el [APK firmado](entrega/Kaiju-EA3.apk) con `adb install entrega/Kaiju-EA3.apk` desde la raíz del repositorio.
+6. Abre **Kaiju EA3** e ingresa con el correo y la contraseña que configuraste en el backend. El botón **Gestionar usuarios** de la barra superior permite dar de alta a Vendedor y Encargado. En una instalación nueva, crea los productos y sus entradas desde la app.
 
-Pruebas unitarias, desde la carpeta `android/` (en Windows, `gradlew.bat` en vez de `./gradlew`):
+Para compilar con un servidor remoto, usa `-PkaijuBackendUrl=https://<host>/api/v1/kaiju/`. La app admite HTTP para el loopback del dispositivo. Para una URL en la red, usa HTTPS.
+
+### Endpoints
+
+| Servicio | Método y ruta | Uso |
+|---|---|---|
+| BackendStackll | `POST /api/v1/kaiju/auth/login` | Credenciales, token y perfil |
+| BackendStackll | `POST /api/v1/kaiju/auth/logout` | Revocar sesión |
+| BackendStackll | `GET /api/v1/kaiju/usuarios` | Listar cuentas como administrador |
+| BackendStackll | `POST /api/v1/kaiju/usuarios` | Crear cuenta |
+| BackendStackll | `PATCH /api/v1/kaiju/usuarios/{id}` | Editar cuenta |
+| BackendStackll | `DELETE /api/v1/kaiju/usuarios/{id}` | Eliminar una cuenta |
+| Nager.Date | `GET https://date.nager.at/api/v3/PublicHolidays/{anio}/CL` | Mostrar el calendario de reposición |
+
+El cliente de usuarios es `UsuariosApiService` y el de feriados es `FeriadosApiService`. Cada inventario vive en el dispositivo que lo registró. El historial guarda el nombre y perfil del autor al momento del movimiento.
+
+### Pruebas de la entrega
+
+Desde `android/` (en Windows, usa `gradlew.bat`):
 
 ```bash
 ./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
 ```
+
+Las unitarias usan JUnit y un dispatcher de prueba para corrutinas. Las de emulación cubren login y navegación según perfil, gestión de usuarios con una API doble y transacciones contra Room. `RecorridoKaijuTest` usa el backend y Nager.Date reales si recibe las opciones de instrumentación `kaijuAdminCorreo` y `kaijuAdminContrasena` de una cuenta ficticia, con ADB conectado a la base de demostración. El [informe de la EA3](docs/entrega-ea3.md) detalla el recorrido y los requisitos.
 
 ## Decisiones del proyecto
 
@@ -135,7 +157,7 @@ Extracto de la respuesta (cada feriado es un objeto de la lista):
 
 ### Cómo acceder a la función
 
-1. Ejecutar la app (necesita internet) e ingresar como **Administrador de prueba** o **Inventario de prueba**.
+1. Ejecutar la app con internet e ingresar como **Administrador** o **Encargado de inventario**.
 2. Tocar la pestaña **Feriados** del menú inferior (a la derecha de Alertas).
 
 El perfil **Vendedor** no ve la pestaña, igual que Alertas: la reposición no es parte de sus tareas.
@@ -200,33 +222,28 @@ Todo el código está en archivos nuevos (`feriados/` y su prueba). En los archi
 
 ![Pantalla Feriados](docs/capturas/13-feriados.png)
 
-## App firmada y lista para publicar (Guía 13)
+## APK firmado de la EA3 (Guía 13)
 
-La app se compila en modo **release** y se firma con una llave propia, como pide el indicador IL3.3: un **APK firmado** para instalar y entregar, y un **AAB firmado** (Android App Bundle), que es el formato que exige Google Play para apps nuevas. No se publicó en Google Play; no es requisito del curso.
+El APK académico se compila en modo **release** con una llave de práctica de EA3. Se instala como **Kaiju EA3** (`cl.academico.kaiju.ea3`) para poder abrirlo junto a una instalación anterior de Kaiju.
 
 | Archivo | Para qué | Dónde queda al compilar |
 |---|---|---|
-| `app-release.apk` | Instalar en un teléfono o emulador y entregar el Encargo | `android/app/build/outputs/apk/release/` |
-| `app-release.aab` | Subir a Google Play Console | `android/app/build/outputs/bundle/release/` |
-| `practica-curso.jks` | Llave de práctica del curso (alias `practica`, válida hasta 2054) | `android/llaves/` (incluida en el repositorio) |
+| [Kaiju-EA3.apk](entrega/Kaiju-EA3.apk) | APK firmado de la entrega | `entrega/` |
+| `practica-ea3.jks` | Llave de práctica, alias `kaiju-ea3` | Paquete del Encargo para el AVA |
 
-**Cómo está configurada la firma** (`android/app/build.gradle.kts`): Gradle lee las credenciales desde `android/keystore.properties` y las usa en `signingConfigs.release`. Ese archivo tiene las contraseñas y **no se sube a GitHub** (está en `.gitignore`). La única excepción del `.gitignore` es la llave de práctica, porque el Encargo pide entregarla; nunca se debe usar para una app real.
+Gradle lee las credenciales de `android/keystore.properties` y las aplica en `signingConfigs.release`. Para reconstruir la versión firmada, copia `practica-ea3.jks` del paquete del Encargo a `android/llaves/`. Tanto la llave como su configuración local están ignoradas por Git.
 
-**Cómo generar los paquetes firmados:**
+**Cómo generar el APK firmado**
 
-1. Copiar `android/keystore.properties.example` como `android/keystore.properties` y completar las contraseñas (las tiene el equipo).
-2. En Android Studio, panel **Gradle** → `app` → `Tasks` → `build` → doble clic en **assembleRelease** (APK) y luego en **bundleRelease** (AAB). Desde la terminal, en `android/`: `./gradlew assembleRelease bundleRelease` (en Windows, `gradlew.bat`).
+1. Copia `android/keystore.properties.example` como `android/keystore.properties` y completa los datos de la llave de práctica.
+2. Desde `android/`, ejecuta `./gradlew assembleRelease -PkaijuEntrega=true` (en Windows, `gradlew.bat`).
+3. Comprueba la firma con `apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk`.
 
 Sin `keystore.properties`, el proyecto igual compila, pero el APK sale como `app-release-unsigned.apk`: ese nombre indica que falta la configuración de firma.
 
-**Cómo se comprobó la firma:**
+![APK y llave de práctica verificados](docs/capturas/14-firma-ea3.png)
 
-- El archivo generado se llama `app-release.apk` (no `unsigned`).
-- `app` → `Tasks` → `android` → **signingReport**: la variante `release` usa `practica-curso.jks` con el alias `practica`.
-- `apksigner verify --print-certs app-release.apk` responde **Verifies** (esquema v2) con el certificado `CN=Vicente Hueichapan y Diego Burgos, OU=DSY1105 Equipo 5, O=Duoc UC`.
-- El `targetSdk` es 36 (Android 16), el mínimo que exige Google Play desde el 31 de agosto de 2026.
-
-## Capturas
+## Capturas del avance previo
 
 Tomadas en el emulador (Android, API 37) con el diseño negro con bordes blancos. Están en [`docs/capturas`](docs/capturas).
 
@@ -254,10 +271,11 @@ Tomadas en el emulador (Android, API 37) con el diseño negro con bordes blancos
 android/app/src/main/java/cl/academico/kaiju/
 ├── model/         datos: Producto, Movimiento, Usuario y estado de los formularios
 ├── database/      Room: BaseDeDatosKaiju (singleton) e InventarioDao
-├── repository/    InventarioRepository (único que conoce al DAO) y datos de prueba
+├── repository/    InventarioRepository sobre Room
 ├── viewmodel/     SesionViewModel, InventarioViewModel (validaciones y reglas) y su Factory
 ├── navigation/    rutas, NavHost y menú inferior
 ├── feriados/      Guía 12: API Nager.Date con Retrofit (model, data, viewmodel y ui)
+├── usuarios/      Backend de Kaiju con Retrofit, repositorio, ViewModel y pantalla
 └── ui/            pantallas, componentes, recursos nativos y tema
 ```
 
