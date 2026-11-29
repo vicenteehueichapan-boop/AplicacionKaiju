@@ -3,6 +3,7 @@ package cl.academico.kaiju.usuarios
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.room.Room
@@ -92,7 +93,11 @@ internal fun ComposeTestRule.esperar(texto: String, sinFusionar: Boolean = false
 }
 
 internal fun ComposeTestRule.pulsar(texto: String) {
-    onNodeWithText(texto).performScrollTo().performClick()
+    // El teclado puede desplazar el botón entre el scroll y un toque por coordenadas.
+    onNode(hasText(texto) and hasClickAction())
+        .performScrollTo()
+        .assertIsDisplayed()
+        .performSemanticsAction(SemanticsActions.OnClick)
 }
 
 internal fun ComposeTestRule.campo(etiqueta: String, valor: String) {

@@ -39,6 +39,8 @@ Las dos pruebas Compose incluidas usan una API doble para seleccionar estados re
 
 **Verificación del 26 de noviembre de 2026.** Pasaron 54 pruebas unitarias de Android, 6 pruebas de emulación de Compose y Room, el recorrido opcional con BackendStackll y Nager.Date, y 47 pruebas del backend con PostgreSQL 18. El APK se verificó con `apksigner` y se instaló y abrió en el emulador Android 17.
 
+**Verificación del 29 de noviembre de 2026.** Sobre esta misma rama: 54 pruebas unitarias, las 7 pruebas de emulación (incluido `RecorridoKaijuTest` contra BackendStackll local y Nager.Date) y 47 pruebas del backend con PostgreSQL. La llave `practica-ea3.jks` del repositorio tiene el mismo certificado SHA-256 que firma el APK (`03:20:92:…:08:F0`).
+
 ## Preparación del video y del AVA
 
 - Encargo (Parcial 4, 6%) y Presentación (Parcial 5, 24%) van a buzones distintos del AVA. Cada integrante sube ambos antes del domingo **29 de noviembre de 2026 a las 23:59**, hora de Santiago, y verifica que figuren enviados. El Encargo incluye ambos códigos fuente, APK y JKS.
