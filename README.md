@@ -21,8 +21,8 @@ Cada perfil ve las opciones de su trabajo. La app usa Kotlin, Jetpack Compose, M
 
 Aporte de cada integrante:
 
-- **Vicente Hueichapan**: análisis del caso y desarrollo de la app (pantallas, ViewModel, validaciones, Room y recursos nativos).
-- **Diego Burgos** ([@DiegoBurgosL](https://github.com/DiegoBurgosL)): auditoría final y ajustes (control de stock en las entradas, diseño negro con bordes blancos, colores por sección y capturas de evidencia).
+- **Vicente Hueichapan** ([@vicenteehueichapan-boop](https://github.com/vicenteehueichapan-boop)): análisis del caso y base de la app (pantallas, ViewModel, validaciones, Room y recursos nativos). En la EA3: backend de usuarios BackendStackll (el mismo de Fullstack II), inicio de sesión contra el backend, navegación según el perfil, APK firmado y su llave.
+- **Diego Burgos** ([@DiegoBurgosL](https://github.com/DiegoBurgosL)): control de stock en las entradas, diseño negro con bordes blancos, colores por sección y capturas. Calendario de reposición con la API Nager.Date (requerimiento propio) y la firma del Hito 2. En la EA3: adaptación del backend a Kaiju (tabla `kaiju_usuario`, rutas, servicio y pruebas de integración), pantalla y ViewModel del CRUD de usuarios, inventario sin datos sembrados y sus pruebas.
 
 ## Funcionalidades implementadas
 
@@ -61,7 +61,7 @@ Aporte de cada integrante:
    ```bash
    git clone https://github.com/vicenteehueichapan-boop/AplicacionKaiju.git
    ```
-2. Abre el código del backend de la entrega y sigue la sección **Aplicación móvil Kaiju** de su README. Ejecuta las migraciones, crea la cuenta de administrador de demostración y arranca el servicio en el puerto 3000. [Rama EA3 del Equipo 5 en BackendStackll](https://github.com/vicenteehueichapan-boop/BackendStackll/tree/ea3/equipo-5)
+2. Abre el código del backend de la entrega y sigue la sección **Aplicación móvil Kaiju** de su README. Ejecuta las migraciones, crea la cuenta de administrador de demostración y arranca el servicio en el puerto 3000. [Repositorio del backend: BackendStackll](https://github.com/vicenteehueichapan-boop/BackendStackll)
 3. En **File → Open**, abre `android/` y espera la sincronización de Gradle. Inicia el emulador desde **Device Manager** o conecta el teléfono por USB con depuración habilitada.
 4. Ejecuta `adb reverse tcp:3000 tcp:3000` en el computador del backend. El APK de entrega se conecta a `http://127.0.0.1:3000/api/v1/kaiju/` en el dispositivo, a través de ADB. Si hay varios equipos conectados, indica el dispositivo con `adb -s <serie> reverse tcp:3000 tcp:3000`.
 5. Presiona **Run ▶** para ejecutar la app de desarrollo, o instala el [APK firmado](entrega/Kaiju-EA3.apk) con `adb install entrega/Kaiju-EA3.apk` desde la raíz del repositorio.
@@ -70,6 +70,8 @@ Aporte de cada integrante:
 Para compilar con un servidor remoto, usa `-PkaijuBackendUrl=https://<host>/api/v1/kaiju/`. La app admite HTTP para el loopback del dispositivo. Para una URL en la red, usa HTTPS.
 
 ### Endpoints
+
+Backend propio: [github.com/vicenteehueichapan-boop/BackendStackll](https://github.com/vicenteehueichapan-boop/BackendStackll). API externa: [Nager.Date](https://date.nager.at/Api).
 
 | Servicio | Método y ruta | Uso |
 |---|---|---|
