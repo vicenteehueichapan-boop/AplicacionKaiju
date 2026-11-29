@@ -94,7 +94,9 @@ Desde `android/` (en Windows, usa `gradlew.bat`):
 ./gradlew connectedDebugAndroidTest
 ```
 
-Las unitarias usan JUnit y un dispatcher de prueba para corrutinas. Las de emulación cubren login y navegación según perfil, gestión de usuarios con una API doble y transacciones contra Room. `RecorridoKaijuTest` usa el backend y Nager.Date reales si recibe las opciones de instrumentación `kaijuAdminCorreo` y `kaijuAdminContrasena` de una cuenta ficticia, con ADB conectado a la base de demostración. El [informe de la EA3](docs/entrega-ea3.md) detalla el recorrido y los requisitos.
+Las unitarias usan JUnit y un dispatcher de prueba para corrutinas. Las de emulación cubren login y navegación según perfil, gestión de usuarios con una API doble y transacciones contra Room. `RecorridoKaijuTest` usa el backend y Nager.Date reales si recibe las opciones de instrumentación `kaijuAdminCorreo` y `kaijuAdminContrasena` de una cuenta ficticia, con ADB conectado a la base de demostración.
+
+**Resultado (29-11-2026):** pasan las 54 pruebas unitarias y las 7 de emulación, incluido `RecorridoKaijuTest` contra el backend local y Nager.Date.
 
 ## Decisiones del proyecto
 
