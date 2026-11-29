@@ -229,9 +229,10 @@ El APK académico se compila en modo **release** con una llave de práctica de E
 | Archivo | Para qué | Dónde queda al compilar |
 |---|---|---|
 | [Kaiju-EA3.apk](entrega/Kaiju-EA3.apk) | APK firmado de la entrega | `entrega/` |
-| `practica-ea3.jks` | Llave de práctica, alias `kaiju-ea3` | Paquete del Encargo para el AVA |
+| [practica-ea3.jks](android/llaves/practica-ea3.jks) | Llave de práctica creada solo para el curso, alias `kaiju-ea3` | `android/llaves/` |
+| [build.gradle.kts](android/app/build.gradle.kts) | Configuración de firma (`signingConfigs.release`) | `android/app/` |
 
-Gradle lee las credenciales de `android/keystore.properties` y las aplica en `signingConfigs.release`. Para reconstruir la versión firmada, copia `practica-ea3.jks` del paquete del Encargo a `android/llaves/`. Tanto la llave como su configuración local están ignoradas por Git.
+Gradle lee las contraseñas de `android/keystore.properties` y las aplica en `signingConfigs.release`. Ese archivo no se sube a GitHub: el repositorio trae la llave y la plantilla `keystore.properties.example`, sin contraseñas.
 
 **Cómo generar el APK firmado**
 
