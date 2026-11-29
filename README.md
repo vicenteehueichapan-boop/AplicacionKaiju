@@ -38,7 +38,7 @@ Aporte de cada integrante:
 | RF-08 | Registrar ajustes por conteo físico, con motivo y confirmación | Movimiento |
 | RF-09 | Marca de stock bajo, pantalla de alertas y notificación al teléfono | Catálogo, Movimiento, Alertas |
 | RF-10 | Los datos se conservan al cerrar y volver a abrir la app (Room) | Toda la app |
-| RF-11 | Consultar los feriados de Chile por año, ver el próximo y cuántos productos en alerta hay antes de esa fecha (API REST, Guía 12) | Feriados |
+| RF-11 (propio del equipo) | Calendario de reposición: feriados de Chile por año, el próximo feriado y cuántos productos en alerta hay que reponer antes de esa fecha (API externa Nager.Date, Guía 12) | Feriados |
 | CRUD de usuarios | Listar, crear, editar y eliminar cuentas de Kaiju con persistencia en PostgreSQL | Gestión de usuarios |
 
 **Reglas de negocio:** se validan en `InventarioViewModel` antes de guardar: una salida nunca deja el stock bajo cero (RN-01); el precio es mayor que cero y el mínimo mayor o igual a cero (RN-02); el código es obligatorio y único (RN-03); todo ajuste exige motivo (RN-04); y un producto está en alerta cuando su disponible es igual o menor a su mínimo (RN-06). RN-05 se cumple en la base de datos: cada movimiento guarda fecha, tipo, cantidad y usuario, no existen operaciones para editarlo ni borrarlo, y el stock y su movimiento se guardan juntos en una sola transacción.
@@ -121,9 +121,11 @@ Los dos recursos salen del caso: "notificaciones asociadas a niveles mínimos de
 
 Tema oscuro de Material 3 en negro, con acentos blancos y tarjetas con borde blanco suave, definido en `ui/theme/Theme.kt`. Cada sección del menú inferior tiene su color (Catálogo azul, Movimiento cian y Alertas rojo) para reconocerla de un vistazo. El rojo se reserva para stock bajo y errores; el verde, para el disponible normal y las entradas; el naranja, para las salidas. Cada pantalla tiene título, bajada e indicadores grandes, y la app tiene un ícono propio.
 
-### Módulo propio
+### Requerimiento propio del equipo: calendario de reposición (RF-11)
 
-No incluido. Las opciones que plantea el caso (productos más y menos vendidos, tendencias de venta) requieren que el cliente defina cómo se miden y en qué período; se implementarán después de la entrevista. La base de la Guía 10 está completa.
+El caso de Kaiju reclama por las reposiciones tardías. Antes de un feriado los proveedores y los despachos se detienen, así que el equipo agregó el **calendario de reposición**: cruza los feriados de Chile (API externa Nager.Date) con los productos que ya están en alerta y muestra cuántos hay que reponer antes del próximo feriado. Solo lo ven el Administrador y el Encargado de inventario. El detalle está en [Integración con API REST](#integración-con-api-rest-calendario-de-reposición-guía-12-opción-b).
+
+Las otras opciones del caso (productos más y menos vendidos, tendencias de venta) quedan fuera: requieren que el cliente defina cómo se miden y en qué período.
 
 ## Integración con API REST: calendario de reposición (Guía 12, Opción B)
 

@@ -9,10 +9,10 @@ La rúbrica exige un solo backend de usuarios para DSY1104 y DSY1105. El Encargo
 | 15% | Pantallas, formularios y navegación | Login real, gestión de usuarios y recorrido de inventario RF-01 a RF-10, con lector de códigos y avisos de stock bajo. |
 | 15% | CRUD de usuarios con base de datos | Tabla `kaiju_usuario`, migración SQL, cuatro operaciones en Swagger y pruebas de integración en PostgreSQL. |
 | 15% | CRUD desde la app | Administrador lista, crea, edita y elimina usuarios con Retrofit. El vendedor inicia sesión con la cuenta recién creada y recibe su perfil. |
-| 15% | API externa visible | Pantalla Feriados y cliente Retrofit de Nager.Date con consulta al calendario de Chile. |
+| 15% | API externa visible | Pantalla Feriados y cliente Retrofit de Nager.Date con consulta al calendario de Chile. Es el requerimiento propio del equipo (RF-11, calendario de reposición). |
 | 15% | Pruebas de código y de emulación | `testDebugUnitTest` y `connectedDebugAndroidTest`. JUnit, dobles de la API y una base Room de prueba para el emulador. |
-| 10% | APK firmado y llave | [APK](../entrega/Kaiju-EA3.apk), llave de práctica incluida en el paquete del AVA, [configuración Gradle](../android/app/build.gradle.kts) y [captura](capturas/14-firma-ea3.png). |
-| 15% | Dos repositorios, README y commits de los integrantes | Kaiju registra aportes de Vicente Hueichapan y Diego Burgos. En el historial revisado de BackendStackll no figura Diego. El equipo debe acreditar su aporte real al backend antes de la entrega. |
+| 10% | APK firmado y llave | [APK](../entrega/Kaiju-EA3.apk), [llave de práctica](../android/llaves/practica-ea3.jks), [configuración Gradle](../android/app/build.gradle.kts) y [captura](capturas/14-firma-ea3.png). |
+| 15% | Dos repositorios, README y commits de los integrantes | Los dos integrantes tienen commits propios en AplicacionKaiju y en BackendStackll. En el backend, Diego Burgos firma la adaptación a Kaiju (migración, repositorio, rutas, esquema, servicio, tokens y pruebas de integración). |
 
 La Guía 14 enseña Kotest, MockK y corrutinas con la Pokédex. Su ejercicio de 17 pruebas de ejemplo y 6 adicionales pertenece a esa actividad. La rúbrica del Encargo admite JUnit, MockK o Kotest y exige al menos 5 unitarias y 2 pruebas de pantalla en el emulador.
 
