@@ -34,7 +34,7 @@ Cada perfil ve las opciones de su trabajo. La app usa Kotlin, Jetpack Compose, M
 Aporte de cada integrante:
 
 - **Vicente Hueichapan** ([@vicenteehueichapan-boop](https://github.com/vicenteehueichapan-boop)): análisis del caso y base de la app (pantallas, ViewModel, validaciones, Room y recursos nativos). En la EA3: backend de usuarios BackendStackll (el mismo de Fullstack II), inicio de sesión contra el backend, navegación según el perfil, APK firmado y su llave.
-- **Diego Burgos** ([@DiegoBurgosL](https://github.com/DiegoBurgosL)): control de stock en las entradas, diseño negro con bordes blancos, colores por sección y capturas. Calendario de reposición con la API Nager.Date (requerimiento propio) y la firma del Hito 2. En la EA3: adaptación del backend a Kaiju (tabla `kaiju_usuario`, rutas, servicio y pruebas de integración), pantalla y ViewModel del CRUD de usuarios, inventario sin datos sembrados y sus pruebas.
+- **Diego Burgos** ([@DiegoBurgosL](https://github.com/DiegoBurgosL)): control de stock en las entradas, diseño negro con bordes blancos, colores por sección y capturas. Calendario de reposición con la API Nager.Date (requerimiento propio) y la firma del Hito 2. En la EA3: adaptación del backend a Kaiju (tabla `kaiju_usuario`, rutas, servicio y pruebas de integración), pantalla y ViewModel del CRUD de usuarios, inventario sin datos sembrados y sus pruebas. En la EFT: separación de los ViewModels por pantalla y reglas de dominio compartidas (`ReglasInventario`), con sus pruebas.
 
 ## Funcionalidades implementadas
 
@@ -53,7 +53,7 @@ Aporte de cada integrante:
 | RF-11 (propio del equipo) | Calendario de reposición: feriados de Chile por año, el próximo feriado y cuántos productos en alerta hay que reponer antes de esa fecha (API externa Nager.Date, Guía 12) | Feriados |
 | CRUD de usuarios | Listar, crear, editar y eliminar cuentas de Kaiju con persistencia en PostgreSQL | Gestión de usuarios |
 
-**Reglas de negocio:** se validan en `InventarioViewModel` antes de guardar: una salida nunca deja el stock bajo cero (RN-01); el precio es mayor que cero y el mínimo mayor o igual a cero (RN-02); el código es obligatorio y único (RN-03); todo ajuste exige motivo (RN-04); y un producto está en alerta cuando su disponible es igual o menor a su mínimo (RN-06). RN-05 se cumple en la base de datos: cada movimiento guarda fecha, tipo, cantidad y usuario, no existen operaciones para editarlo ni borrarlo, y el stock y su movimiento se guardan juntos en una sola transacción.
+**Reglas de negocio:** se validan en el ViewModel de cada pantalla (`FormularioProductoViewModel`, `MovimientoViewModel`) antes de guardar, con las reglas compartidas en `domain/ReglasInventario`: una salida nunca deja el stock bajo cero (RN-01); el precio es mayor que cero y el mínimo mayor o igual a cero (RN-02); el código es obligatorio y único (RN-03); todo ajuste exige motivo (RN-04); y un producto está en alerta cuando su disponible es igual o menor a su mínimo (RN-06). RN-05 se cumple en la base de datos: cada movimiento guarda fecha, tipo, cantidad y usuario, no existen operaciones para editarlo ni borrarlo, y el stock y su movimiento se guardan juntos en una sola transacción.
 
 **Permisos por perfil:**
 
@@ -108,9 +108,9 @@ Desde `android/` (en Windows, usa `gradlew.bat`):
 
 Las unitarias usan JUnit y un dispatcher de prueba para corrutinas. Las de emulación cubren login y navegación según perfil, gestión de usuarios con una API doble y transacciones contra Room. `RecorridoKaijuTest` usa el backend y Nager.Date reales si recibe las opciones de instrumentación `kaijuAdminCorreo` y `kaijuAdminContrasena` de una cuenta ficticia, con ADB conectado a la base de demostración.
 
-**Cobertura:** `./gradlew createDebugUnitTestCoverageReport` genera el informe JaCoCo en `app/build/reports/coverage/test/debug/`. El código lógico (modelos, ViewModels, repositorios y acceso a datos) tiene **92,2 %** de líneas cubiertas (523 de 567); las pantallas de Compose quedan fuera del cálculo. El detalle está en el [informe de pruebas](docs/eft/DSY1105_002D_Equipo05_Informe_Testing.pdf).
+**Cobertura:** `./gradlew createDebugUnitTestCoverageReport` genera el informe JaCoCo en `app/build/reports/coverage/test/debug/`. El código lógico (dominio, modelos, ViewModels, repositorios y acceso a datos) tiene **93,1 %** de líneas cubiertas (593 de 637); las pantallas de Compose quedan fuera del cálculo. El detalle está en el [informe de pruebas](docs/eft/DSY1105_002D_Equipo05_Informe_Testing.pdf).
 
-**Resultado (11-12-2026):** pasan las 87 pruebas unitarias. Las 7 de emulación, incluido `RecorridoKaijuTest` contra el backend local y Nager.Date, pasaron el 29-11-2026.
+**Resultado (11-12-2026):** pasan las 140 pruebas unitarias y las 7 de emulación, incluido `RecorridoKaijuTest` contra el backend local y Nager.Date.
 
 ## Decisiones del proyecto
 
@@ -294,8 +294,9 @@ Tomadas el 11-12-2026 en el emulador (Android, API 37) con la versión de esta r
 android/app/src/main/java/cl/academico/kaiju/
 ├── model/         datos: Producto, Movimiento, Usuario y estado de los formularios
 ├── database/      Room: BaseDeDatosKaiju (singleton) e InventarioDao
+├── domain/       ReglasInventario: reglas compartidas (alerta, permisos y tipos por perfil)
 ├── repository/    InventarioRepository sobre Room
-├── viewmodel/     SesionViewModel, InventarioViewModel (validaciones y reglas) y su Factory
+├── viewmodel/     un ViewModel por pantalla (Login, Catalogo, DetalleProducto, FormularioProducto, Movimiento, Alertas) y su Factory
 ├── navigation/    rutas, NavHost y menú inferior
 ├── feriados/      Guía 12: API Nager.Date con Retrofit (model, data, viewmodel y ui)
 ├── usuarios/      Backend de Kaiju con Retrofit, repositorio, ViewModel y pantalla
