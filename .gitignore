@@ -23,8 +23,6 @@ captures/
 keystore.properties
 
 # Guía 13 y Encargo EA3: la llave de práctica del curso se entrega en el repositorio.
-# Sus contraseñas quedan fuera, en android/keystore.properties.
-!android/llaves/practica-ea3.jks
 
 # Archivos del sistema
 Thumbs.db

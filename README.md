@@ -249,14 +249,14 @@ El APK académico se compila en modo **release** con una llave de práctica de E
 | Archivo | Para qué | Dónde queda al compilar |
 |---|---|---|
 | [Kaiju-EA3.apk](entrega/Kaiju-EA3.apk) | APK firmado de la entrega | `entrega/` |
-| [practica-ea3.jks](android/llaves/practica-ea3.jks) | Llave de práctica creada solo para el curso, alias `kaiju-ea3` | `android/llaves/` |
+| `practica-ea3.jks` | Llave de práctica creada solo para el curso, alias `kaiju-ea3`. No se publica: se entrega al docente por el buzón del AVA | `android/llaves/` |
 | [build.gradle.kts](android/app/build.gradle.kts) | Configuración de firma (`signingConfigs.release`) | `android/app/` |
 
-Gradle lee las contraseñas de `android/keystore.properties` y las aplica en `signingConfigs.release`. Ese archivo no se sube a GitHub: el repositorio trae la llave y la plantilla `keystore.properties.example`, sin contraseñas.
+Gradle lee las contraseñas de `android/keystore.properties` y las aplica en `signingConfigs.release`. Ni ese archivo ni la llave se suben a GitHub: el repositorio solo trae la plantilla `keystore.properties.example`, sin contraseñas.
 
 **Cómo generar el APK firmado**
 
-1. Copia `android/keystore.properties.example` como `android/keystore.properties` y completa los datos de la llave de práctica.
+1. Copia la llave recibida en `android/llaves/practica-ea3.jks`, y `android/keystore.properties.example` como `android/keystore.properties` con los datos de la llave.
 2. Desde `android/`, ejecuta `./gradlew assembleRelease -PkaijuEntrega=true` (en Windows, `gradlew.bat`).
 3. Comprueba la firma con `apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk`.
 
