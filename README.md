@@ -2,6 +2,18 @@
 
 App Android para el caso **Kaiju** (DSY1105 · Desarrollo de Aplicaciones Móviles · Duoc UC 2026-2).
 
+## Entrega final (EFT)
+
+| Recurso | Enlace |
+|---|---|
+| Documentación técnica (PDF) | [DSY1105_002D_Equipo05_Documentacion_Tecnica.pdf](docs/eft/DSY1105_002D_Equipo05_Documentacion_Tecnica.pdf) |
+| Informe de pruebas y cobertura (PDF) | [DSY1105_002D_Equipo05_Informe_Testing.pdf](docs/eft/DSY1105_002D_Equipo05_Informe_Testing.pdf) |
+| Backend | [github.com/vicenteehueichapan-boop/BackendStackll](https://github.com/vicenteehueichapan-boop/BackendStackll) |
+| APK firmado | [entrega/Kaiju-EA3.apk](entrega/Kaiju-EA3.apk) |
+| Planificación | [Tablero de Trello](https://trello.com/b/c2KIi6VL/kaiju-dsy1105-vicente-hueichapan) |
+
+Sección 002D · Equipo 5.
+
 ## Descripción
 
 Kaiju controla hoy su inventario con registros manuales y planillas, lo que genera diferencias de stock, movimientos sin registrar y reposiciones tardías. Esta app lo resuelve en tres frentes:
@@ -96,7 +108,9 @@ Desde `android/` (en Windows, usa `gradlew.bat`):
 
 Las unitarias usan JUnit y un dispatcher de prueba para corrutinas. Las de emulación cubren login y navegación según perfil, gestión de usuarios con una API doble y transacciones contra Room. `RecorridoKaijuTest` usa el backend y Nager.Date reales si recibe las opciones de instrumentación `kaijuAdminCorreo` y `kaijuAdminContrasena` de una cuenta ficticia, con ADB conectado a la base de demostración.
 
-**Resultado (29-11-2026):** pasan las 54 pruebas unitarias y las 7 de emulación, incluido `RecorridoKaijuTest` contra el backend local y Nager.Date.
+**Cobertura:** `./gradlew createDebugUnitTestCoverageReport` genera el informe JaCoCo en `app/build/reports/coverage/test/debug/`. El código lógico (modelos, ViewModels, repositorios y acceso a datos) tiene **92,2 %** de líneas cubiertas (523 de 567); las pantallas de Compose quedan fuera del cálculo. El detalle está en el [informe de pruebas](docs/eft/DSY1105_002D_Equipo05_Informe_Testing.pdf).
+
+**Resultado (11-12-2026):** pasan las 87 pruebas unitarias. Las 7 de emulación, incluido `RecorridoKaijuTest` contra el backend local y Nager.Date, pasaron el 29-11-2026.
 
 ## Decisiones del proyecto
 
@@ -226,7 +240,7 @@ Todo el código está en archivos nuevos (`feriados/` y su prueba). En los archi
 
 ### Captura del resultado
 
-![Pantalla Feriados](docs/capturas/13-feriados.png)
+![Pantalla Feriados](docs/capturas/10-feriados.png)
 
 ## APK firmado de la EA3 (Guía 13)
 
@@ -250,19 +264,21 @@ Sin `keystore.properties`, el proyecto igual compila, pero el APK sale como `app
 
 ![APK y llave de práctica verificados](docs/capturas/14-firma-ea3.png)
 
-## Capturas del avance previo
+## Capturas de la versión final
 
-Tomadas en el emulador (Android, API 37) con el diseño negro con bordes blancos. Están en [`docs/capturas`](docs/capturas).
+Tomadas el 11-12-2026 en el emulador (Android, API 37) con la versión de esta rama y cuentas ficticias. Están en [`docs/capturas`](docs/capturas).
 
-| Ingreso por perfil | Catálogo | Búsqueda |
+| Inicio de sesión | Catálogo (administrador) | Detalle e historial |
 |---|---|---|
-| <img src="docs/capturas/01-login.png" width="220"> | <img src="docs/capturas/02-catalogo.png" width="220"> | <img src="docs/capturas/03-busqueda.png" width="220"> |
-| **Detalle e historial** | **Nuevo producto** | **Validación por campo** |
-| <img src="docs/capturas/04-detalle.png" width="220"> | <img src="docs/capturas/05-formulario.png" width="220"> | <img src="docs/capturas/06-formulario-errores-1.png" width="220"> |
-| **Validación (resto del formulario)** | **Registrar movimiento** | **Confirmación del ajuste** |
-| <img src="docs/capturas/07-formulario-errores-2.png" width="220"> | <img src="docs/capturas/08-movimiento.png" width="220"> | <img src="docs/capturas/09-ajuste-confirmacion.png" width="220"> |
-| **Alertas y permiso de avisos** | **Productos en alerta** | **Vista del vendedor (sin Alertas)** |
-| <img src="docs/capturas/10-alertas.png" width="220"> | <img src="docs/capturas/11-alertas-lista.png" width="220"> | <img src="docs/capturas/12-vendedor-catalogo.png" width="220"> |
+| <img src="docs/capturas/01-login.png" width="220"> | <img src="docs/capturas/02-catalogo-admin.png" width="220"> | <img src="docs/capturas/03-detalle-historial.png" width="220"> |
+| **Validación por campo** | **Confirmación del ajuste** | **Alertas** |
+| <img src="docs/capturas/05-formulario-errores.png" width="220"> | <img src="docs/capturas/06b-confirmar-ajuste.png" width="220"> | <img src="docs/capturas/07-alertas.png" width="220"> |
+| **Permiso de avisos** | **Notificación de stock bajo** | **Calendario de reposición** |
+| <img src="docs/capturas/08-permiso-notificaciones.png" width="220"> | <img src="docs/capturas/09-notificacion-stock.png" width="220"> | <img src="docs/capturas/10-feriados.png" width="220"> |
+| **Gestión de usuarios** | **Error del backend por campo** | **Vista del personal de venta** |
+| <img src="docs/capturas/04-usuarios.png" width="220"> | <img src="docs/capturas/04b-usuario-validacion.png" width="220"> | <img src="docs/capturas/11-vendedor-catalogo.png" width="220"> |
+| **Venta que supera el stock** | **Tipos del encargado de inventario** | |
+| <img src="docs/capturas/12-vendedor-salida-error.png" width="220"> | <img src="docs/capturas/14-encargado-tipos.png" width="220"> | |
 
 ## Video de respaldo
 
