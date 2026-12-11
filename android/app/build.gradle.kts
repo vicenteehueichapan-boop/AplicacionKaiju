@@ -51,6 +51,7 @@ android {
     }
     buildTypes {
         debug {
+            enableUnitTestCoverage = true
             applicationIdSuffix = ".debug"
             manifestPlaceholders["kaijuLabel"] = "Kaiju (debug)"
         }
