@@ -20,10 +20,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.compose.*
+import cl.academico.kaiju.domain.ReglasInventario
+import cl.academico.kaiju.feriados.data.FeriadosModulo
 import cl.academico.kaiju.feriados.ui.PantallaFeriadosConectada
+import cl.academico.kaiju.feriados.viewmodel.FeriadosViewModel
 import cl.academico.kaiju.model.Rol
 import cl.academico.kaiju.model.TipoMovimiento
 import cl.academico.kaiju.ui.components.etiqueta
@@ -35,33 +41,38 @@ import cl.academico.kaiju.usuarios.data.UsuariosModulo
 import cl.academico.kaiju.usuarios.data.UsuariosRepository
 import cl.academico.kaiju.usuarios.ui.PantallaUsuarios
 import cl.academico.kaiju.usuarios.viewmodel.UsuariosViewModel
-import cl.academico.kaiju.viewmodel.InventarioViewModel
+import cl.academico.kaiju.viewmodel.AlertasViewModel
+import cl.academico.kaiju.viewmodel.CatalogoViewModel
+import cl.academico.kaiju.viewmodel.Confirmacion
+import cl.academico.kaiju.viewmodel.DetalleProductoViewModel
+import cl.academico.kaiju.viewmodel.FormularioProductoViewModel
 import cl.academico.kaiju.viewmodel.InventarioViewModelFactory
-import cl.academico.kaiju.viewmodel.SesionViewModel
+import cl.academico.kaiju.viewmodel.LoginViewModel
+import cl.academico.kaiju.viewmodel.MovimientoViewModel
+import kotlinx.coroutines.launch
 
 /**
- * NavHost, menú inferior y ViewModels compartidos por las seis pantallas (Guía 10 sección 3).
- * Los ViewModels se crean aquí una sola vez y se pasan a cada pantalla: así todas ven los mismos datos.
+ * NavHost y menú inferior. Cada destino recibe su propio ViewModel (un ViewModel por pantalla):
+ * Login, Catálogo, Detalle, Formulario, Movimiento, Alertas, Feriados y Usuarios.
+ *
+ * Dónde vive cada uno:
+ * - Login, Formulario y Movimiento viven con la Activity: la sesión, lo escrito en un formulario y los
+ *   guardados en curso sobreviven al cambiar de pestaña o al cerrar la pantalla.
+ * - Catálogo, Detalle, Alertas, Feriados y Usuarios viven con su entrada del NavHost: solo leen datos.
+ * Las pantallas se hablan por la ruta (argumentos de navegación), no llamándose entre ViewModels.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppNavHost(
-    inventario: InventarioViewModel = viewModel(factory = InventarioViewModelFactory(LocalContext.current)),
+    fabrica: InventarioViewModelFactory = rememberFabricaInventario(),
     usuariosRepo: UsuariosRepository = UsuariosModulo.repositorio,
-    sesion: SesionViewModel = viewModel { SesionViewModel(usuariosRepo) },
+    login: LoginViewModel = viewModel { LoginViewModel(usuariosRepo) },
 ) {
     val contexto = LocalContext.current
+    // Dueño de los ViewModels que viven con la Activity. Se lee aquí: dentro de un destino sería la entrada del NavHost.
+    val propietario = checkNotNull(LocalViewModelStoreOwner.current) { "AppNavHost necesita un ViewModelStoreOwner." }
 
-    val estadoSesion by sesion.estado.collectAsStateWithLifecycle()
-    val productos by inventario.productos.collectAsStateWithLifecycle()
-    val catalogo by inventario.catalogo.collectAsStateWithLifecycle()
-    val categorias by inventario.categorias.collectAsStateWithLifecycle()
-    val filtro by inventario.filtro.collectAsStateWithLifecycle()
-    val alertas by inventario.alertas.collectAsStateWithLifecycle()
-    val formulario by inventario.formulario.collectAsStateWithLifecycle()
-    val formularioMovimiento by inventario.formularioMovimiento.collectAsStateWithLifecycle()
-    val confirmacion by inventario.confirmacion.collectAsStateWithLifecycle()
-    val avisoStockBajo by inventario.avisoStockBajo.collectAsStateWithLifecycle()
+    val estadoSesion by login.estado.collectAsStateWithLifecycle()
 
     // NavHost conserva las funciones de sus destinos. Leyendo la sesión como estado,
     // esos destinos reciben el perfil que inicia sesión o cambia de cuenta.
@@ -71,6 +82,7 @@ fun AppNavHost(
     val nav = rememberNavController()
     val ruta = nav.currentBackStackEntryAsState().value?.destination?.route
     val snackbar = remember { SnackbarHostState() }
+    val alcance = rememberCoroutineScope()
 
     // La navegación puede restaurarse después de cerrar el proceso pero la sesión vive en memoria.
     LaunchedEffect(usuario, ruta) {
@@ -79,27 +91,20 @@ fun AppNavHost(
             nav.navigate(Rutas.Catalogo.ruta) { popUpTo(Rutas.Login.ruta) { inclusive = true } }
         }
     }
-    LaunchedEffect(confirmacion, usuario) {
-        if (usuario == null) {
-            inventario.confirmacionMostrada()
-            return@LaunchedEffect
-        }
-        confirmacion?.let {
-            val codigo = it.codigoParaEntrada
+
+    // Snackbar de confirmación. Se lanza en el alcance de la app (no en el de la pantalla) para que siga visible
+    // aunque la pantalla se cierre al guardar.
+    val avisar: (Confirmacion) -> Unit = { confirmacion ->
+        alcance.launch {
+            val codigo = confirmacion.codigoParaEntrada
             // Un producto nuevo nace con 0 unidades: se ofrece ir directo a registrar su entrada.
-            val resultado = snackbar.showSnackbar(it.mensaje, actionLabel = codigo?.let { "Registrar entrada" },
-                duration = if (codigo != null) SnackbarDuration.Long else SnackbarDuration.Short)
-            inventario.confirmacionMostrada()
+            val resultado = snackbar.showSnackbar(
+                confirmacion.mensaje, actionLabel = codigo?.let { "Registrar entrada" },
+                duration = if (codigo != null) SnackbarDuration.Long else SnackbarDuration.Short,
+            )
             if (resultado == SnackbarResult.ActionPerformed && codigo != null) {
-                inventario.nuevoMovimiento(codigo, TipoMovimiento.ENTRADA)
-                nav.navigate(Rutas.Movimiento.ruta) { launchSingleTop = true }
+                nav.navigate(Rutas.Movimiento.crear(codigo, TipoMovimiento.ENTRADA)) { launchSingleTop = true }
             }
-        }
-    }
-    LaunchedEffect(avisoStockBajo) {
-        avisoStockBajo?.let {
-            NotificacionesStock.mostrar(contexto, it)
-            inventario.avisoAtendido()
         }
     }
 
@@ -121,14 +126,14 @@ fun AppNavHost(
                                 Icon(Icons.Default.Person, contentDescription = "Gestionar usuarios")
                             }
                         }
-                        IconButton(onClick = {
-                            sesion.cerrarSesion()
-                            inventario.nuevoMovimiento()
-                        }) { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Cerrar sesión") }
+                        // El formulario de movimiento se limpia solo al abrirse con otra sesión (MovimientoViewModel.abrir).
+                        IconButton(onClick = login::cerrarSesion) {
+                            Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Cerrar sesión")
+                        }
                     },
                 )
             },
-            bottomBar = { if (usuario != null) MenuInferior(nav, ruta, inventario.puedeVerAlertas(rol)) },
+            bottomBar = { if (usuario != null) MenuInferior(nav, ruta, ReglasInventario.puedeVerAlertas(rol)) },
             snackbarHost = { SnackbarHost(snackbar) },
         ) { padding ->
             // Animación con propósito: al cambiar de pantalla, la nueva entra deslizándose y aparece suavemente,
@@ -140,81 +145,149 @@ fun AppNavHost(
                 popEnterTransition = { fadeIn(tween(250)) + slideInHorizontally(tween(250)) { -it / 10 } },
                 popExitTransition = { fadeOut(tween(200)) },
             ) {
+                // Login: LoginViewModel
                 composable(Rutas.Login.ruta) {
-                    PantallaLogin(estadoSesion, sesion::ingresar)
+                    PantallaLogin(estadoSesion, login::ingresar)
                 }
+
+                // Catálogo: CatalogoViewModel
                 composable(Rutas.Catalogo.ruta) {
+                    val vm: CatalogoViewModel = viewModel(factory = fabrica)
+                    val productos by vm.productos.collectAsStateWithLifecycle()
+                    val catalogo by vm.catalogo.collectAsStateWithLifecycle()
+                    val categorias by vm.categorias.collectAsStateWithLifecycle()
+                    val filtro by vm.filtro.collectAsStateWithLifecycle()
+                    val enAlerta by vm.enAlerta.collectAsStateWithLifecycle()
                     PantallaCatalogo(
-                        productos = catalogo, total = productos.size, enAlerta = alertas.size, filtro = filtro,
+                        productos = catalogo, total = productos.size, enAlerta = enAlerta, filtro = filtro,
                         categorias = categorias,
-                        alerta = inventario::estaEnAlerta, puedeCrear = inventario.puedeGestionarProductos(rol),
-                        buscar = inventario::actualizarBusqueda, filtrar = inventario::filtrarPorCategoria,
+                        alerta = vm::estaEnAlerta, puedeCrear = vm.puedeCrear(rol),
+                        buscar = vm::actualizarBusqueda, filtrar = vm::filtrarPorCategoria,
                         abrir = { nav.navigate(Rutas.Detalle.crear(it)) },
-                        crear = {
-                            inventario.nuevoFormulario()
-                            nav.navigate(Rutas.Formulario.ruta)
-                        },
+                        crear = { nav.navigate(Rutas.Formulario.crear()) },
                     )
                 }
+
+                // Detalle: DetalleProductoViewModel (uno por producto abierto)
                 composable(Rutas.Detalle.ruta) { destino ->
                     val codigo = destino.arguments?.getString("codigo").orEmpty()
-                    val producto = productos.find { it.codigo == codigo }
-                    val historial by remember(codigo) { inventario.historial(codigo) }.collectAsStateWithLifecycle(emptyList())
+                    val vm: DetalleProductoViewModel = viewModel { DetalleProductoViewModel(fabrica.repositorio, codigo) }
+                    val producto by vm.producto.collectAsStateWithLifecycle()
+                    val historial by vm.historial.collectAsStateWithLifecycle()
+                    val enAlerta by vm.enAlerta.collectAsStateWithLifecycle()
                     PantallaDetalleProducto(
-                        producto = producto, historial = historial,
-                        enAlerta = producto?.let(inventario::estaEnAlerta) ?: false,
-                        puedeEditar = inventario.puedeGestionarProductos(rol),
-                        registrar = {
-                            inventario.nuevoMovimiento(codigo)
-                            nav.navigate(Rutas.Movimiento.ruta) { launchSingleTop = true }
-                        },
-                        editar = {
-                            inventario.editarProducto(codigo)
-                            nav.navigate(Rutas.Formulario.ruta)
-                        },
+                        producto = producto, historial = historial, enAlerta = enAlerta,
+                        puedeEditar = vm.puedeEditar(rol),
+                        registrar = { nav.navigate(Rutas.Movimiento.crear(codigo)) { launchSingleTop = true } },
+                        editar = { nav.navigate(Rutas.Formulario.crear(codigo)) },
                         volver = { nav.popBackStack() },
                     )
                 }
-                composable(Rutas.Formulario.ruta) {
-                    if (inventario.puedeGestionarProductos(rol)) PantallaFormularioProducto(
-                        formulario, categorias,
-                        EventosFormularioProducto(
-                            codigo = inventario::actualizarCodigo, nombre = inventario::actualizarNombre,
-                            categoria = inventario::seleccionarCategoria, precio = inventario::actualizarPrecio,
-                            stockMinimo = inventario::actualizarStockMinimo, descripcion = inventario::actualizarDescripcion,
-                            tipo = inventario::actualizarTipo, detalle = inventario::actualizarDetalle,
-                            guardar = { if (inventario.guardarProducto(rol)) nav.popBackStack() },
-                            volver = { nav.popBackStack() },
-                        ),
-                    )
+
+                // Formulario: FormularioProductoViewModel (sin código crea; con código edita)
+                composable(
+                    Rutas.Formulario.ruta,
+                    arguments = listOf(navArgument("codigo") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                ) { destino ->
+                    val vm: FormularioProductoViewModel = viewModel(viewModelStoreOwner = propietario, factory = fabrica)
+                    if (vm.puedeGestionar(rol)) {
+                        val codigoEditar = destino.arguments?.getString("codigo")
+                        LaunchedEffect(destino.id) { vm.abrir(destino.id, codigoEditar) }
+                        val formulario by vm.formulario.collectAsStateWithLifecycle()
+                        val categorias by vm.categorias.collectAsStateWithLifecycle()
+                        PantallaFormularioProducto(
+                            formulario, categorias,
+                            EventosFormularioProducto(
+                                codigo = vm::actualizarCodigo, nombre = vm::actualizarNombre,
+                                categoria = vm::seleccionarCategoria, precio = vm::actualizarPrecio,
+                                stockMinimo = vm::actualizarStockMinimo, descripcion = vm::actualizarDescripcion,
+                                tipo = vm::actualizarTipo, detalle = vm::actualizarDetalle,
+                                guardar = {
+                                    if (vm.guardarProducto(rol)) {
+                                        // La confirmación se entrega antes de cerrar: esta pantalla desaparece al volver.
+                                        vm.confirmacion.value?.let(avisar)
+                                        vm.confirmacionMostrada()
+                                        nav.popBackStack()
+                                    }
+                                },
+                                volver = { nav.popBackStack() },
+                            ),
+                        )
+                    }
                     else Text("Acceso reservado al administrador.", Modifier.padding(20.dp))
                 }
-                composable(Rutas.Movimiento.ruta) {
+
+                // Movimiento: MovimientoViewModel (con código y tipo se abre con el producto ya elegido)
+                composable(
+                    Rutas.Movimiento.ruta,
+                    arguments = listOf(
+                        navArgument("codigo") { type = NavType.StringType; nullable = true; defaultValue = null },
+                        navArgument("tipo") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    ),
+                ) { destino ->
+                    val vm: MovimientoViewModel = viewModel(viewModelStoreOwner = propietario, factory = fabrica)
+                    val codigoInicial = destino.arguments?.getString("codigo")
+                    val tipoInicial = destino.arguments?.getString("tipo")
+                        ?.let { nombre -> TipoMovimiento.entries.firstOrNull { it.name == nombre } }
+                    LaunchedEffect(destino.id, usuarioActivo?.id) {
+                        vm.abrir(destino.id, usuarioActivo?.id, codigoInicial, tipoInicial)
+                    }
+                    val formulario by vm.formulario.collectAsStateWithLifecycle()
+                    val productos by vm.productos.collectAsStateWithLifecycle()
+                    val confirmacion by vm.confirmacion.collectAsStateWithLifecycle()
+                    val avisoStockBajo by vm.avisoStockBajo.collectAsStateWithLifecycle()
+                    LaunchedEffect(confirmacion) {
+                        confirmacion?.let {
+                            avisar(it)
+                            vm.confirmacionMostrada()
+                        }
+                    }
+                    LaunchedEffect(avisoStockBajo) {
+                        avisoStockBajo?.let {
+                            NotificacionesStock.mostrar(contexto, it)
+                            vm.avisoAtendido()
+                        }
+                    }
                     PantallaMovimiento(
-                        formularioMovimiento, productos, inventario.tiposPermitidos(rol), inventario::estaEnAlerta,
+                        formulario, productos, vm.tiposPermitidos(rol), vm::estaEnAlerta,
                         EventosMovimiento(
-                            producto = inventario::seleccionarProductoMovimiento, tipo = inventario::seleccionarTipoMovimiento,
-                            cantidad = inventario::actualizarCantidad, motivo = inventario::actualizarMotivo,
-                            codigoLeido = inventario::codigoLeido, lectorNoDisponible = inventario::lectorNoDisponible,
-                            registrar = { inventario.registrarMovimiento(usuarioActivo) },
-                            confirmarAjuste = { inventario.confirmarAjuste(usuarioActivo) },
-                            cancelarAjuste = inventario::cancelarAjuste,
+                            producto = vm::seleccionarProducto, tipo = vm::seleccionarTipo,
+                            cantidad = vm::actualizarCantidad, motivo = vm::actualizarMotivo,
+                            codigoLeido = vm::codigoLeido, lectorNoDisponible = vm::lectorNoDisponible,
+                            registrar = { vm.registrarMovimiento(usuarioActivo) },
+                            confirmarAjuste = { vm.confirmarAjuste(usuarioActivo) },
+                            cancelarAjuste = vm::cancelarAjuste,
                         ),
                     )
                 }
+
+                // Alertas: AlertasViewModel
                 composable(Rutas.Alertas.ruta) {
-                    if (inventario.puedeVerAlertas(rol)) PantallaAlertas(alertas) { nav.navigate(Rutas.Detalle.crear(it)) }
+                    val vm: AlertasViewModel = viewModel(factory = fabrica)
+                    if (vm.puedeVerAlertas(rol)) {
+                        val alertas by vm.alertas.collectAsStateWithLifecycle()
+                        PantallaAlertas(alertas) { nav.navigate(Rutas.Detalle.crear(it)) }
+                    }
                     else Text("Este perfil no tiene acceso a las alertas.", Modifier.padding(20.dp))
                 }
+
+                // Feriados: FeriadosViewModel (el conteo de productos en alerta le llega inyectado)
                 composable(Rutas.Feriados.ruta) {
-                    if (inventario.puedeVerAlertas(rol)) PantallaFeriadosConectada(productosEnAlerta = alertas.size)
+                    if (ReglasInventario.puedeVerAlertas(rol)) {
+                        val vm: FeriadosViewModel = viewModel {
+                            FeriadosViewModel(FeriadosModulo.repositorio, alertas = fabrica.conteoEnAlerta())
+                        }
+                        PantallaFeriadosConectada(vm)
+                    }
                     else Text("Este perfil no tiene acceso al calendario de reposición.", Modifier.padding(20.dp))
                 }
+
+                // Usuarios: UsuariosViewModel
                 composable(Rutas.Usuarios.ruta) {
                     val sesionActual = estadoSesion.sesion
                     if (sesionActual != null && rol == Rol.ADMINISTRADOR) {
                         val gestion: UsuariosViewModel = viewModel {
-                            UsuariosViewModel(usuariosRepo, sesionActual, sesion::invalidar)
+                            UsuariosViewModel(usuariosRepo, sesionActual, login::invalidar)
                         }
                         PantallaUsuarios(sesionActual.cuenta.id, gestion) { nav.popBackStack() }
                     }
@@ -222,6 +295,13 @@ fun AppNavHost(
             }
         }
     }
+}
+
+/** Fábrica de los ViewModels de inventario sobre la base de datos real (una por composición). */
+@Composable
+internal fun rememberFabricaInventario(): InventarioViewModelFactory {
+    val contexto = LocalContext.current
+    return remember(contexto) { InventarioViewModelFactory(contexto) }
 }
 
 private data class DestinoMenu(val destino: Rutas, val etiqueta: String, val icono: ImageVector, val color: Color)
@@ -246,7 +326,7 @@ private fun MenuInferior(nav: NavHostController, ruta: String?, verAlertas: Bool
                 onClick = {
                     // Cada pestaña parte limpia desde el Catálogo: no se guardan ni restauran las pantallas
                     // abiertas encima (Detalle, Movimiento), así "Catálogo" siempre vuelve al catálogo.
-                    nav.navigate(destino.ruta) {
+                    nav.navigate(destino.inicio) {
                         popUpTo(Rutas.Catalogo.ruta)
                         launchSingleTop = true
                     }

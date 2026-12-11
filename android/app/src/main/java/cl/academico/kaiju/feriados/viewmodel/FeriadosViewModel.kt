@@ -7,9 +7,13 @@ import cl.academico.kaiju.feriados.model.Feriado
 import cl.academico.kaiju.feriados.model.ResultadoFeriados
 import cl.academico.kaiju.feriados.model.TipoFallo
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -40,11 +44,17 @@ data class FeriadosUiState(
  * Valida el año, pide los datos al Repository y expone un único StateFlow de solo lectura.
  * La primera consulta se hace en `init`, una sola vez por ViewModel: recomponer o rotar el teléfono no repite la llamada.
  * `hoy` se inyecta para poder probar el cálculo del próximo feriado con una fecha fija.
+ * `alertas` entrega cuántos productos están en alerta (RN-06); la pantalla lo muestra junto al calendario.
+ * Llega como un Flow inyectado, así este ViewModel no conoce el inventario.
  */
 class FeriadosViewModel(
     private val repositorio: FeriadosRepository,
     private val hoy: () -> LocalDate = { LocalDate.now() },
+    alertas: Flow<Int> = flowOf(0),
 ) : ViewModel() {
+
+    /** Productos en alerta de stock, para sugerir qué reponer antes del próximo feriado. */
+    val productosEnAlerta: StateFlow<Int> = alertas.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     private val _estado = MutableStateFlow(FeriadosUiState(anioTexto = hoy().year.toString()))
     val estado: StateFlow<FeriadosUiState> = _estado.asStateFlow()

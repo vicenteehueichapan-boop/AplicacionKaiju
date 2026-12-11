@@ -1,5 +1,6 @@
 package cl.academico.kaiju.usuarios
 
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -13,7 +14,7 @@ import cl.academico.kaiju.database.BaseDeDatosKaiju
 import cl.academico.kaiju.navigation.AppNavHost
 import cl.academico.kaiju.repository.InventarioRepository
 import cl.academico.kaiju.usuarios.data.UsuariosRepository
-import cl.academico.kaiju.viewmodel.InventarioViewModel
+import cl.academico.kaiju.viewmodel.InventarioViewModelFactory
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -30,10 +31,9 @@ class FlujoUsuariosTest {
         base = Room.inMemoryDatabaseBuilder(contexto, BaseDeDatosKaiju::class.java).build()
         val repo = UsuariosRepository(ApiUsuariosFalsa())
         pantalla.setContent {
-            val inventario: InventarioViewModel = androidx.lifecycle.viewmodel.compose.viewModel {
-                InventarioViewModel(InventarioRepository(base.inventarioDao()))
-            }
-            AppNavHost(inventario = inventario, usuariosRepo = repo)
+            // Misma base en memoria para todos los ViewModels de inventario: los entrega la fábrica.
+            val fabrica = remember { InventarioViewModelFactory(InventarioRepository(base.inventarioDao())) }
+            AppNavHost(fabrica = fabrica, usuariosRepo = repo)
         }
     }
 

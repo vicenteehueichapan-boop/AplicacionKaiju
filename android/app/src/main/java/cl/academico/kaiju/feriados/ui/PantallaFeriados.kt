@@ -20,8 +20,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import cl.academico.kaiju.feriados.data.FeriadosModulo
 import cl.academico.kaiju.feriados.model.Feriado
 import cl.academico.kaiju.feriados.viewmodel.ContenidoFeriados
 import cl.academico.kaiju.feriados.viewmodel.FeriadosUiState
@@ -34,15 +32,13 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 /**
- * Punto de entrada desde la navegación: crea el ViewModel y le entrega el estado a la pantalla.
- * `productosEnAlerta` viene de los datos que la app ya tiene (la lista de Alertas).
+ * Punto de entrada desde la navegación: recibe el ViewModel de la pantalla y le entrega su estado.
+ * Cuántos productos están en alerta lo publica el propio [FeriadosViewModel] (viene del inventario, inyectado).
  */
 @Composable
-fun PantallaFeriadosConectada(
-    productosEnAlerta: Int,
-    vm: FeriadosViewModel = viewModel { FeriadosViewModel(FeriadosModulo.repositorio) },
-) {
+fun PantallaFeriadosConectada(vm: FeriadosViewModel) {
     val estado by vm.estado.collectAsStateWithLifecycle()
+    val productosEnAlerta by vm.productosEnAlerta.collectAsStateWithLifecycle()
     PantallaFeriados(
         estado = estado,
         productosEnAlerta = productosEnAlerta,
